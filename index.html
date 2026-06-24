@@ -376,7 +376,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const esc=s=>(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const now=()=>Date.now();
 
-const CATS=["客戶","供應商","合作夥伴","同業","政府/協會","其他"];
+const CATS=["客戶","廠商","供應商","合作夥伴","同業","政府/協會","其他"];
 
 /* ---------------- state ---------------- */
 let cards=[];
