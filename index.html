@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>智慧名片管理系統</title>
+<style>
+  :root{
+    --bg:#0d0f14; --bg2:#141821; --panel:#191e29; --panel2:#1f2533;
+    --line:#2a3142; --line2:#39435a;
+    --txt:#eef1f6; --mut:#9aa6bd; --mut2:#6f7a90;
+    --gold:#d8b463; --gold2:#b9974a; --pearl:#e8ecf3;
+    --accent:#5b8cff; --ok:#46c08a; --warn:#e8b24a; --err:#e5675f;
+    --r:14px; --r2:10px;
+    --sh:0 8px 28px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 80% -10%, #1a2030 0%, transparent 60%),var(--bg);
+    color:var(--txt);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  a{color:var(--accent);text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select,textarea{font-family:inherit;font-size:14px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px 80px}
+
+  /* Header */
+  header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,rgba(13,15,20,.96),rgba(13,15,20,.82));backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .hd{max-width:1180px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:11px;min-width:0}
+  .pearl{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff,#cfd6e4 30%,#7d8aa3 70%,#3a4256);box-shadow:0 0 0 1px rgba(216,180,99,.4),0 4px 12px rgba(0,0,0,.5);flex:0 0 auto}
+  .ttl{font-size:17px;font-weight:800;letter-spacing:.3px;white-space:nowrap}
+  .ttl small{display:block;font-size:10.5px;font-weight:600;color:var(--gold);letter-spacing:2px;margin-top:-2px}
+  .hd-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .sync-pill{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);background:var(--panel);border:1px solid var(--line);padding:6px 11px;border-radius:999px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--mut2);flex:0 0 auto}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.off{background:var(--err)}
+  .dot.busy{background:var(--warn);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:var(--r2);background:var(--panel2);border:1px solid var(--line2);color:var(--txt);font-size:13.5px;font-weight:600;transition:.15s}
+  .btn:hover{background:#28304180;border-color:var(--gold2)}
+  .btn:active{transform:translateY(1px)}
+  .btn.gold{background:linear-gradient(180deg,var(--gold),var(--gold2));color:#231a06;border-color:var(--gold2);font-weight:800}
+  .btn.gold:hover{filter:brightness(1.06)}
+  .btn.ghost{background:transparent;border-color:var(--line)}
+  .btn.sm{padding:6px 10px;font-size:12.5px}
+  .btn.icon{padding:9px;width:38px;height:38px;justify-content:center}
+
+  /* Toolbar */
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0}
+  .search{flex:1;min-width:220px;position:relative}
+  .search input{width:100%;padding:11px 14px 11px 40px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);color:var(--txt);outline:none}
+  .search input:focus{border-color:var(--gold2)}
+  .search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.5}
+  select.filter{padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);color:var(--txt);outline:none;cursor:pointer}
+  select.filter:focus{border-color:var(--gold2)}
+  .count{font-size:12.5px;color:var(--mut);margin-left:2px;white-space:nowrap}
+
+  /* Category chips */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}
+  .chip{padding:6px 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--mut);font-size:12.5px;font-weight:600;transition:.15s}
+  .chip:hover{border-color:var(--gold2);color:var(--txt)}
+  .chip.active{background:var(--gold);color:#231a06;border-color:var(--gold);font-weight:800}
+
+  /* Card grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:var(--r);padding:15px;position:relative;transition:.18s;overflow:hidden}
+  .card:hover{border-color:var(--gold2);box-shadow:var(--sh);transform:translateY(-2px)}
+  .card .cat{position:absolute;top:0;right:0;font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:4px 11px;border-bottom-left-radius:10px;background:var(--panel2);color:var(--gold);border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .c-top{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;padding-right:54px}
+  .c-thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);cursor:zoom-in}
+  .c-avatar{width:52px;height:52px;border-radius:10px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;color:#231a06;background:linear-gradient(135deg,var(--gold),var(--gold2))}
+  .c-name{font-size:16.5px;font-weight:800;line-height:1.25}
+  .c-title{font-size:12.5px;color:var(--mut);margin-top:1px}
+  .c-comp{font-size:13.5px;color:var(--pearl);font-weight:700;margin-top:3px}
+  .c-rows{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+  .c-row{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--mut);min-width:0}
+  .c-row .ic{width:15px;flex:0 0 auto;opacity:.6;display:flex}
+  .c-row a,.c-row span.v{color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .c-row a:hover{color:var(--gold)}
+  .c-row.addr{align-items:flex-start}
+  .c-row.addr .v{white-space:normal;line-height:1.4}
+  .c-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .tag{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--panel2);color:var(--mut);border:1px solid var(--line)}
+  .c-acts{display:flex;gap:6px;margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+  .c-acts .btn{flex:1;justify-content:center;padding:7px}
+  .c-note{font-size:12px;color:var(--mut);margin-top:8px;padding:8px 10px;background:#0e1119;border-radius:8px;border:1px solid var(--line)}
+
+  /* Empty */
+  .empty{text-align:center;padding:70px 20px;color:var(--mut)}
+  .empty .big{font-size:54px;margin-bottom:10px}
+  .empty h3{color:var(--txt);margin:0 0 6px;font-size:18px}
+
+  /* Modal */
+  .ov{position:fixed;inset:0;background:rgba(5,7,11,.72);backdrop-filter:blur(4px);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:24px 14px;overflow:auto}
+  .ov.show{display:flex}
+  .modal{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--line2);border-radius:18px;box-shadow:var(--sh);animation:pop .18s ease}
+  .modal.wide{max-width:680px}
+  @keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}}
+  .m-hd{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid var(--line)}
+  .m-hd h2{margin:0;font-size:17px;font-weight:800}
+  .m-bd{padding:18px 20px;max-height:72vh;overflow:auto}
+  .m-ft{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  .x{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid var(--line);font-size:18px;color:var(--mut)}
+  .x:hover{color:var(--txt);border-color:var(--err)}
+
+  .fld{margin-bottom:13px}
+  .fld label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin-bottom:5px;letter-spacing:.3px}
+  .fld label .req{color:var(--gold)}
+  .fld input,.fld select,.fld textarea{width:100%;padding:10px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:9px;color:var(--txt);outline:none}
+  .fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--gold2)}
+  .fld textarea{resize:vertical;min-height:64px}
+  .fld .hint{font-size:11.5px;color:var(--mut2);margin-top:4px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .sec-t{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase;margin:18px 0 11px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .sec-t:first-child{margin-top:0}
+
+  /* Upload zone */
+  .drop{border:2px dashed var(--line2);border-radius:14px;padding:30px 18px;text-align:center;color:var(--mut);transition:.18s;cursor:pointer;background:var(--bg2)}
+  .drop:hover,.drop.hl{border-color:var(--gold);background:#1a1f2c;color:var(--txt)}
+  .drop .big{font-size:38px;margin-bottom:6px}
+  .drop b{color:var(--gold)}
+  .up-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .up-actions .btn{flex:1;justify-content:center}
+  .prog{margin-top:16px;display:none}
+  .prog.show{display:block}
+  .pbar{height:7px;background:var(--bg2);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+  .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:.3s}
+  .plog{margin-top:11px;font-size:12.5px;color:var(--mut);max-height:160px;overflow:auto;display:flex;flex-direction:column;gap:4px}
+  .plog .ln{display:flex;gap:8px;align-items:center}
+  .plog .ln.ok{color:var(--ok)} .plog .ln.er{color:var(--err)} .plog .ln.go{color:var(--gold)}
+
+  /* review chips after OCR */
+  .review{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .rv{background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:11px 12px;display:flex;gap:11px;align-items:flex-start}
+  .rv img{width:46px;height:46px;border-radius:8px;object-fit:cover;flex:0 0 auto;border:1px solid var(--line)}
+  .rv .info{flex:1;min-width:0}
+  .rv .nm{font-weight:800}
+  .rv .meta{font-size:12px;color:var(--mut);margin-top:2px}
+  .rv .del{color:var(--mut);font-size:18px;padding:2px 6px}
+  .rv .del:hover{color:var(--err)}
+
+  /* toast */
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--panel2);border:1px solid var(--line2);color:var(--txt);padding:12px 18px;border-radius:12px;box-shadow:var(--sh);z-index:90;opacity:0;transition:.25s;font-size:14px;font-weight:600;max-width:90vw;display:flex;gap:9px;align-items:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.ok{border-color:var(--ok)} .toast.er{border-color:var(--err)} .toast.go{border-color:var(--gold)}
+
+  /* image viewer */
+  .iv{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+  .iv.show{display:flex}
+  .iv img{max-width:96vw;max-height:92vh;border-radius:10px;box-shadow:var(--sh)}
+
+  .muted{color:var(--mut)} .gold{color:var(--gold)}
+  .kbd{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg2);border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12px}
+  .banner{background:linear-gradient(90deg,#241d0c,#1a1f2c);border:1px solid var(--gold2);border-radius:12px;padding:12px 15px;font-size:13px;color:var(--pearl);margin:14px 0;display:flex;gap:11px;align-items:flex-start}
+  .banner b{color:var(--gold)}
+  .sp{flex:1}
+  @media(max-width:560px){
+    .row2{grid-template-columns:1fr}
+    .ttl{font-size:15px}
+    .grid{grid-template-columns:1fr}
+    .hd-actions .lbl{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div class="logo">
+      <div class="pearl"></div>
+      <div class="ttl">智慧名片管理系統<small>BLACKPEARL · BIZCARD</small></div>
+    </div>
+    <div class="hd-actions">
+      <div class="sync-pill" id="syncPill" title="雲端同步狀態">
+        <span class="dot off" id="syncDot"></span><span id="syncTxt">未連線</span>
+      </div>
+      <button class="btn icon ghost" id="btnSync" title="拉取雲端最新資料">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+      <button class="btn ghost icon" id="btnSettings" title="設定">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 8 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H2a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 3.6 8a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 8 3.6a1.65 1.65 0 0 0 1-1.51V2a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H22a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button class="btn gold" id="btnUpload">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span class="lbl">拍照辨識</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="setupBanner"></div>
+
+  <div class="toolbar">
+    <div class="search">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="搜尋姓名、公司、職稱、電話、Email、地址、備註…" autocomplete="off">
+    </div>
+    <select class="filter" id="sortSel">
+      <option value="updated">最近更新</option>
+      <option value="created">最近新增</option>
+      <option value="name">姓名 A→Z</option>
+      <option value="company">公司 A→Z</option>
+    </select>
+    <button class="btn ghost sm" id="btnAdd">＋ 手動新增</button>
+    <button class="btn ghost sm" id="btnExport">匯出</button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">
+    <div class="big">🪪</div>
+    <h3>還沒有名片</h3>
+    <p>點右上角「拍照辨識」一次上傳多張名片,AI 會自動建檔。</p>
+  </div>
+</div>
+
+<!-- ============ Upload Modal ============ -->
+<div class="ov" id="ovUpload">
+  <div class="modal wide">
+    <div class="m-hd"><h2>📸 拍照辨識名片</h2><button class="x" data-close>✕</button></div>
+    <div class="m-bd">
+      <div class="drop" id="drop">
+        <div class="big">📇</div>
+        <div>把名片照片拖進來,或 <b>點此選擇 / 拍照</b></div>
+        <div class="muted" style="font-size:12.5px;margin-top:6px">支援一次多張 · 一張照片裡有多張名片也能辨識</div>
+      </div>
+      <div class="up-actions">
+        <button class="btn" id="pickFile">🖼️ 選擇相片(多張)</button>
+        <button class="btn" id="pickCam">📷 開啟相機拍照</button>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      <input type="file" id="camInput" accept="image/*" capture="environment" multiple hidden>
+
+      <div class="prog" id="prog">
+        <div class="pbar"><i id="pbarI"></i></div>
+        <div class="plog" id="plog"></div>
+      </div>
+
+      <div id="reviewWrap" style="display:none">
+        <div class="sec-t">辨識結果 — 確認後寫入</div>
+        <div class="review" id="review"></div>
+      </div>
+    </div>
+    <div class="m-ft">
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn gold" id="confirmSave" style="display:none">✓ 全部建檔 (<span id="rvCount">0</span>)</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Edit Modal ============ -->
+<div class="ov" id="ovEdit">
+  <div class="modal">
+    <div class="m-hd"><h2 id="editTitle">編輯名片</h2><button class="x" data-close>✕</button></div>
+    <div class="m-bd">
+      <input type="hidden" id="f_id">
+      <div class="row2">
+        <div class="fld"><label>姓名 <span class="req">*</span></label><input id="f_name"></div>
+        <div class="fld"><label>職稱</label><input id="f_title"></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label>公司</label><input id="f_company"></div>
+        <div class="fld"><label>部門</label><input id="f_department"></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label>手機</label><input id="f_mobile"></div>
+        <div class="fld"><label>電話</label><input id="f_phone"></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label>傳真</label><input id="f_fax"></div>
+        <div class="fld"><label>Email</label><input id="f_email"></div>
+      </div>
+      <div class="fld"><label>網站</label><input id="f_website" placeholder="https://"></div>
+      <div class="fld"><label>地址</label><input id="f_address"><div class="hint">儲存後可一鍵開啟 Google 地圖</div></div>
+      <div class="row2">
+        <div class="fld"><label>分類</label>
+          <select id="f_category"></select>
+        </div>
+        <div class="fld"><label>標籤(逗號分隔)</label><input id="f_tags" placeholder="例:重要,VIP"></div>
+      </div>
+      <div class="fld"><label>備註</label><textarea id="f_notes"></textarea></div>
+    </div>
+    <div class="m-ft">
+      <button class="btn ghost" id="delCard" style="margin-right:auto;color:var(--err)">刪除</button>
+      <button class="btn ghost" data-close>取消</button>
+      <button class="btn gold" id="saveCard">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Settings Modal ============ -->
+<div class="ov" id="ovSettings">
+  <div class="modal wide">
+    <div class="m-hd"><h2>⚙️ 設定</h2><button class="x" data-close>✕</button></div>
+    <div class="m-bd">
+      <div class="sec-t">AI 辨識(Google Gemini)</div>
+      <div class="fld"><label>Gemini API Key <span class="req">*</span></label><input id="s_gkey" type="password" placeholder="AIza...">
+        <div class="hint">到 <a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio</a> 免費申請。只存在本機瀏覽器,不會上傳。</div></div>
+      <div class="fld"><label>辨識模型</label>
+        <select id="s_gmodel">
+          <option value="gemini-2.5-flash">gemini-2.5-flash(推薦 · 快又準)</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite(最省)</option>
+          <option value="gemini-3.5-flash">gemini-3.5-flash(最強)</option>
+          <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite</option>
+        </select>
+      </div>
+
+      <div class="sec-t">雲端同步(GitHub)— 任何裝置看最新資料</div>
+      <div class="banner"><span>🔒</span><div>名片含個資,建議用 <b>Private 私有 repo</b> 存放 <span class="kbd">cards.json</span>。Token 只存在你這台裝置。</div></div>
+      <div class="row2">
+        <div class="fld"><label>GitHub 帳號 / 組織</label><input id="s_owner" placeholder="例:darren-bp"></div>
+        <div class="fld"><label>Repo 名稱</label><input id="s_repo" placeholder="例:bizcards"></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label>分支</label><input id="s_branch" placeholder="main" value="main"></div>
+        <div class="fld"><label>資料檔路徑</label><input id="s_path" placeholder="cards.json" value="cards.json"></div>
+      </div>
+      <div class="fld"><label>GitHub Token (PAT)</label><input id="s_token" type="password" placeholder="github_pat_... 或 ghp_...">
+        <div class="hint">Fine-grained PAT,授權該 repo 的 <b>Contents: Read &amp; Write</b>。<a href="https://github.com/settings/tokens?type=beta" target="_blank">前往建立</a></div></div>
+      <label style="display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--mut);margin-top:4px;cursor:pointer">
+        <input type="checkbox" id="s_autosync" style="width:auto"> 變更後自動存回雲端
+      </label>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn" id="testGit">測試連線</button>
+        <button class="btn" id="pullNow">立即拉取</button>
+      </div>
+    </div>
+    <div class="m-ft">
+      <button class="btn ghost" data-close>關閉</button>
+      <button class="btn gold" id="saveSettings">儲存設定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Export Modal ============ -->
+<div class="ov" id="ovExport">
+  <div class="modal">
+    <div class="m-hd"><h2>匯出 / 匯入</h2><button class="x" data-close>✕</button></div>
+    <div class="m-bd">
+      <div class="sec-t">匯出</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="expCsv">📊 匯出 CSV(Excel)</button>
+        <button class="btn" id="expJson">🗂️ 匯出 JSON 備份</button>
+        <button class="btn" id="expVcardAll">📇 匯出全部 vCard</button>
+      </div>
+      <div class="sec-t">匯入</div>
+      <div class="fld"><label>從 JSON 備份還原(合併)</label>
+        <input type="file" id="impJson" accept="application/json,.json"></div>
+      <div class="hint">匯入會以名片 ID 合併;同 ID 會以較新者為準。</div>
+    </div>
+    <div class="m-ft"><button class="btn ghost" data-close>關閉</button></div>
+  </div>
+</div>
+
+<div class="iv" id="imgViewer"><img id="ivImg" src="" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------------- safe storage ---------------- */
+const mem={};
+const LS={
+  get(k){try{return localStorage.getItem(k)}catch(e){return mem[k]??null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}},
+};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const now=()=>Date.now();
+
+const CATS=["客戶","供應商","合作夥伴","同業","政府/協會","其他"];
+
+/* ---------------- state ---------------- */
+let cards=[];
+let cfg={gkey:"",gmodel:"gemini-2.5-flash",owner:"",repo:"",branch:"main",path:"cards.json",token:"",autosync:false};
+let fileSha=null;            // current github file sha
+let dirty=false;            // local changes not yet synced
+let pendingReview=[];       // OCR results awaiting confirm
+
+/* ---------------- toast ---------------- */
+let tT;
+function toast(msg,type=''){const t=$('#toast');t.className='toast show '+type;t.textContent=msg;clearTimeout(tT);tT=setTimeout(()=>t.className='toast',2600);}
+
+/* ---------------- utf8 base64 (for github + chinese) ---------------- */
+function utf8ToB64(str){const b=new TextEncoder().encode(str);let s='';const C=0x8000;for(let i=0;i<b.length;i+=C)s+=String.fromCharCode.apply(null,b.subarray(i,i+C));return btoa(s);}
+function b64ToUtf8(b64){const bin=atob((b64||'').replace(/\s/g,''));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new TextDecoder().decode(u);}
+
+/* ---------------- config persistence ---------------- */
+function loadCfg(){try{const c=JSON.parse(LS.get('bp_cfg')||'{}');cfg={...cfg,...c};}catch(e){}}
+function saveCfg(){LS.set('bp_cfg',JSON.stringify(cfg));}
+function loadLocalCards(){try{cards=JSON.parse(LS.get('bp_cards')||'[]');}catch(e){cards=[];}}
+function saveLocalCards(){LS.set('bp_cards',JSON.stringify(cards));}
+
+/* ---------------- sync status ui ---------------- */
+function setSync(state,txt){const d=$('#syncDot'),t=$('#syncTxt');d.className='dot '+state;t.textContent=txt;}
+function ghReady(){return cfg.owner&&cfg.repo&&cfg.token&&cfg.path;}
+function refreshSyncPill(){
+  if(!ghReady()){setSync('off','未連線');return;}
+  if(dirty)setSync('busy','待同步');
+  else setSync('on','已同步');
+}
+
+/* ================= GitHub API ================= */
+const ghHeaders=()=>({'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'});
+function ghContentsUrl(){return `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${encodeURIComponent(cfg.path).replace(/%2F/g,'/')}`;}
+
+async function ghPull(){
+  if(!ghReady())throw new Error('尚未設定 GitHub');
+  setSync('busy','拉取中…');
+  const url=ghContentsUrl()+`?ref=${encodeURIComponent(cfg.branch)}&t=${now()}`;
+  const r=await fetch(url,{headers:ghHeaders()});
+  if(r.status===404){fileSha=null;dirty=cards.length>0;refreshSyncPill();return {created:false,count:0};}
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error('讀取失敗 '+r.status+' '+(e.message||''));}
+  const meta=await r.json();
+  fileSha=meta.sha;
+  let txt;
+  if(meta.content&&meta.encoding==='base64')txt=b64ToUtf8(meta.content);
+  else{ // file too large -> blobs api
+    const br=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/git/blobs/${meta.sha}`,{headers:ghHeaders()});
+    const blob=await br.json();txt=b64ToUtf8(blob.content);
+  }
+  let remote=[];try{remote=JSON.parse(txt);if(!Array.isArray(remote))remote=remote.cards||[];}catch(e){throw new Error('雲端檔案格式錯誤');}
+  cards=mergeCards(cards,remote);
+  saveLocalCards();dirty=false;refreshSyncPill();render();
+  return {created:true,count:remote.length};
+}
+
+async function ghPush(){
+  if(!ghReady()){dirty=true;refreshSyncPill();return false;}
+  setSync('busy','儲存中…');
+  const body={
+    message:`update cards.json (${cards.length} 張) — ${new Date().toISOString()}`,
+    content:utf8ToB64(JSON.stringify(cards,null,1)),
+    branch:cfg.branch
+  };
+  if(fileSha)body.sha=fileSha;
+  const r=await fetch(ghContentsUrl(),{method:'PUT',headers:{...ghHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===409){ // sha conflict -> re-pull then retry once
+    await ghPull();body.sha=fileSha;
+    const r2=await fetch(ghContentsUrl(),{method:'PUT',headers:{...ghHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r2.ok)throw new Error('同步衝突,請再試一次');
+    fileSha=(await r2.json()).content.sha;
+  }else if(!r.ok){const e=await r.json().catch(()=>({}));dirty=true;refreshSyncPill();throw new Error('儲存失敗 '+r.status+' '+(e.message||''));}
+  else{fileSha=(await r.json()).content.sha;}
+  dirty=false;refreshSyncPill();return true;
+}
+
+function mergeCards(a,b){
+  const m=new Map();
+  [...a,...b].forEach(c=>{
+    if(!c||!c.id){c.id=uid();}
+    const ex=m.get(c.id);
+    if(!ex||(c.updatedAt||0)>=(ex.updatedAt||0))m.set(c.id,c);
+  });
+  return [...m.values()];
+}
+
+/* commit changes locally + optionally cloud */
+async function commit(opts={}){
+  saveLocalCards();dirty=true;refreshSyncPill();render();
+  if(cfg.autosync&&ghReady()){
+    try{await ghPush();if(!opts.silent)toast('已同步到雲端','ok');}
+    catch(e){toast('雲端同步失敗:'+e.message,'er');}
+  }
+}
+
+/* ================= Gemini OCR ================= */
+const OCR_PROMPT=`你是名片資訊擷取引擎。辨識圖片中的「所有」名片(可能不只一張),逐一擷取欄位。
+只輸出 JSON 陣列,不要任何說明文字或 markdown。每張名片一個物件,欄位如下(沒有的留空字串 ""):
+{"name":"姓名","company":"公司全名","title":"職稱","department":"部門","mobile":"手機","phone":"市話/總機","fax":"傳真","email":"電子郵件","website":"網站網址","address":"完整地址","category":"分類","notes":"其他補充(如LINE/微信/統編)"}
+分類 category 只能是其中之一:${JSON.stringify(CATS)};無法判斷時填「其他」。
+電話請保留原始格式。地址請整理成可直接搜尋 Google 地圖的完整地址。若圖中沒有任何名片,回傳 []。`;
+
+async function geminiOCR(b64jpeg){
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/${cfg.gmodel}:generateContent?key=${encodeURIComponent(cfg.gkey)}`;
+  const body={
+    contents:[{parts:[{text:OCR_PROMPT},{inline_data:{mime_type:"image/jpeg",data:b64jpeg}}]}],
+    generationConfig:{responseMimeType:"application/json",temperature:0.1}
+  };
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error((e.error&&e.error.message)||('HTTP '+r.status));}
+  const d=await r.json();
+  const part=d.candidates?.[0]?.content?.parts?.map(p=>p.text).filter(Boolean).join('')||'';
+  let arr;try{arr=JSON.parse(part.replace(/^```json|```$/g,'').trim());}catch(e){throw new Error('辨識結果解析失敗');}
+  if(!Array.isArray(arr))arr=[arr];
+  return arr;
+}
+
+/* image -> resized jpeg base64 (no prefix). maxDim for OCR / thumb */
+function fileToJpeg(file,maxDim,quality){
+  return new Promise((res,rej)=>{
+    const img=new Image();const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      let{width:w,height:h}=img;const s=Math.min(1,maxDim/Math.max(w,h));
+      w=Math.round(w*s);h=Math.round(h*s);
+      const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      res(cv.toDataURL('image/jpeg',quality));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('圖片讀取失敗'));};
+    img.src=url;
+  });
+}
+const stripPrefix=d=>d.split(',')[1];
+
+/* process a batch of files with small concurrency */
+async function processFiles(files){
+  files=[...files].filter(f=>f.type.startsWith('image/'));
+  if(!files.length)return;
+  if(!cfg.gkey){toast('請先到設定填入 Gemini API Key','er');openSettings();return;}
+  $('#prog').classList.add('show');$('#reviewWrap').style.display='none';$('#review').innerHTML='';
+  pendingReview=[];
+  const plog=$('#plog');plog.innerHTML='';
+  const log=(msg,cls='')=>{const ln=document.createElement('div');ln.className='ln '+cls;ln.textContent=msg;plog.appendChild(ln);plog.scrollTop=plog.scrollHeight;};
+  let done=0;const total=files.length;
+  const setBar=()=>{$('#pbarI').style.width=Math.round(done/total*100)+'%';};
+  log(`開始辨識 ${total} 張圖片…`,'go');
+
+  const queue=files.map((f,i)=>({f,i}));
+  const CONC=3;
+  async function worker(){
+    while(queue.length){
+      const {f,i}=queue.shift();
+      try{
+        const ocrData=await fileToJpeg(f,1600,0.85);
+        const thumb=await fileToJpeg(f,260,0.6);
+        const found=await geminiOCR(stripPrefix(ocrData));
+        if(!found.length){log(`#${i+1} ${f.name}:未偵測到名片`,'er');}
+        found.forEach(c=>{
+          const card=normalizeCard(c);card.image=thumb;
+          pendingReview.push(card);
+        });
+        log(`#${i+1} ${f.name}:辨識到 ${found.length} 張`,'ok');
+      }catch(e){log(`#${i+1} ${f.name}:${e.message}`,'er');}
+      done++;setBar();
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(CONC,files.length)},worker));
+  log(`完成,共 ${pendingReview.length} 張待確認。`,'go');
+  renderReview();
+}
+
+function normalizeCard(c){
+  c=c||{};
+  return {
+    id:uid(),
+    name:(c.name||'').trim(),company:(c.company||'').trim(),title:(c.title||'').trim(),
+    department:(c.department||'').trim(),mobile:(c.mobile||'').trim(),phone:(c.phone||'').trim(),
+    fax:(c.fax||'').trim(),email:(c.email||'').trim(),website:(c.website||'').trim(),
+    address:(c.address||'').trim(),
+    category:CATS.includes(c.category)?c.category:'其他',
+    tags:Array.isArray(c.tags)?c.tags:[],notes:(c.notes||'').trim(),
+    image:c.image||'',createdAt:now(),updatedAt:now()
+  };
+}
+
+function renderReview(){
+  const w=$('#review');w.innerHTML='';
+  if(!pendingReview.length){$('#reviewWrap').style.display='none';$('#confirmSave').style.display='none';return;}
+  $('#reviewWrap').style.display='block';$('#confirmSave').style.display='inline-flex';
+  $('#rvCount').textContent=pendingReview.length;
+  pendingReview.forEach((c,idx)=>{
+    const el=document.createElement('div');el.className='rv';
+    el.innerHTML=`${c.image?`<img src="${c.image}">`:''}
+      <div class="info">
+        <div class="nm">${esc(c.name||'(未辨識姓名)')} <span class="muted" style="font-weight:600;font-size:12px">· ${esc(c.category)}</span></div>
+        <div class="meta">${esc([c.company,c.title].filter(Boolean).join(' · ')||'—')}</div>
+        <div class="meta">${esc([c.mobile||c.phone,c.email].filter(Boolean).join(' · '))}</div>
+      </div>
+      <button class="del" data-i="${idx}" title="移除">✕</button>`;
+    w.appendChild(el);
+  });
+  w.querySelectorAll('.del').forEach(b=>b.onclick=()=>{pendingReview.splice(+b.dataset.i,1);renderReview();});
+}
+
+/* ================= rendering cards ================= */
+let activeCat='全部', query='', sortBy='updated';
+
+function gmaps(addr){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(addr);}
+
+function renderChips(){
+  const counts={};cards.forEach(c=>counts[c.category]=(counts[c.category]||0)+1);
+  const all=['全部',...CATS.filter(c=>counts[c])];
+  $('#chips').innerHTML=all.map(c=>{
+    const n=c==='全部'?cards.length:(counts[c]||0);
+    return `<button class="chip ${c===activeCat?'active':''}" data-cat="${esc(c)}">${esc(c)} <span style="opacity:.6">${n}</span></button>`;
+  }).join('');
+  $$('#chips .chip').forEach(b=>b.onclick=()=>{activeCat=b.dataset.cat;renderChips();renderGrid();});
+}
+
+function filtered(){
+  let list=cards.slice();
+  if(activeCat!=='全部')list=list.filter(c=>c.category===activeCat);
+  if(query){
+    const q=query.toLowerCase();
+    list=list.filter(c=>['name','company','title','department','mobile','phone','email','website','address','notes'].some(k=>(c[k]||'').toLowerCase().includes(q))||(c.tags||[]).join(',').toLowerCase().includes(q));
+  }
+  const cmp={
+    updated:(a,b)=>(b.updatedAt||0)-(a.updatedAt||0),
+    created:(a,b)=>(b.createdAt||0)-(a.createdAt||0),
+    name:(a,b)=>(a.name||'').localeCompare(b.name||'','zh-Hant'),
+    company:(a,b)=>(a.company||'').localeCompare(b.company||'','zh-Hant'),
+  }[sortBy];
+  return list.sort(cmp);
+}
+
+function ic(p){return `<span class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${p}</svg></span>`;}
+const ICONS={
+  phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+  web:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>',
+  pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>'
+};
+
+function cardHTML(c){
+  const initial=(c.name||c.company||'?').trim().charAt(0)||'?';
+  const rows=[];
+  const tel=c.mobile||c.phone;
+  if(tel)rows.push(`<div class="c-row">${ic(ICONS.phone)}<a href="tel:${esc(tel.replace(/[^+\d]/g,''))}">${esc(c.mobile||'')}${c.mobile&&c.phone?' · ':''}${esc(c.mobile?'':c.phone)}</a></div>`);
+  if(c.mobile&&c.phone)rows.push(`<div class="c-row">${ic(ICONS.phone)}<a href="tel:${esc(c.phone.replace(/[^+\d]/g,''))}">${esc(c.phone)}</a></div>`);
+  if(c.email)rows.push(`<div class="c-row">${ic(ICONS.mail)}<a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>`);
+  if(c.website){let u=c.website;if(!/^https?:\/\//.test(u))u='https://'+u;rows.push(`<div class="c-row">${ic(ICONS.web)}<a href="${esc(u)}" target="_blank">${esc(c.website)}</a></div>`);}
+  if(c.address)rows.push(`<div class="c-row addr">${ic(ICONS.pin)}<a class="v" href="${gmaps(c.address)}" target="_blank" title="開啟 Google 地圖">${esc(c.address)}</a></div>`);
+
+  return `<div class="card" data-id="${c.id}">
+    <div class="cat">${esc(c.category||'其他')}</div>
+    <div class="c-top">
+      ${c.image?`<img class="c-thumb" src="${c.image}" data-view="${c.id}">`:`<div class="c-avatar">${esc(initial)}</div>`}
+      <div style="min-width:0">
+        <div class="c-name">${esc(c.name||'(無姓名)')}</div>
+        ${c.title?`<div class="c-title">${esc([c.department,c.title].filter(Boolean).join(' / '))}</div>`:''}
+        ${c.company?`<div class="c-comp">${esc(c.company)}</div>`:''}
+      </div>
+    </div>
+    <div class="c-rows">${rows.join('')||'<div class="c-row muted" style="font-size:12px">無聯絡資訊</div>'}</div>
+    ${(c.tags&&c.tags.length)?`<div class="c-tags">${c.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
+    ${c.notes?`<div class="c-note">📝 ${esc(c.notes)}</div>`:''}
+    <div class="c-acts">
+      <button class="btn sm ghost" data-edit="${c.id}">✏️ 編輯</button>
+      ${c.address?`<button class="btn sm ghost" data-map="${c.id}">🗺️ 地圖</button>`:''}
+      <button class="btn sm ghost" data-vcard="${c.id}">📇 vCard</button>
+    </div>
+  </div>`;
+}
+
+function renderGrid(){
+  const list=filtered();
+  $('#count').textContent=`${list.length} / ${cards.length} 張`;
+  const g=$('#grid');
+  if(!cards.length){g.innerHTML='';$('#empty').style.display='block';return;}
+  $('#empty').style.display='none';
+  if(!list.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="big">🔍</div><h3>找不到符合的名片</h3></div>`;return;}
+  g.innerHTML=list.map(cardHTML).join('');
+  g.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));
+  g.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{const c=cards.find(x=>x.id===b.dataset.map);window.open(gmaps(c.address),'_blank');});
+  g.querySelectorAll('[data-vcard]').forEach(b=>b.onclick=()=>downloadVCard([cards.find(x=>x.id===b.dataset.vcard)]));
+  g.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{const c=cards.find(x=>x.id===b.dataset.view);$('#ivImg').src=c.image;$('#imgViewer').classList.add('show');});
+}
+function render(){renderChips();renderGrid();}
+
+/* ================= edit / add ================= */
+function fillCatSelect(sel,val){sel.innerHTML=CATS.map(c=>`<option ${c===val?'selected':''}>${c}</option>`).join('');}
+function openEdit(id){
+  const c=id?cards.find(x=>x.id===id):{category:'其他',tags:[]};
+  if(!c)return;
+  $('#editTitle').textContent=id?'編輯名片':'手動新增名片';
+  $('#f_id').value=id||'';
+  ['name','title','company','department','mobile','phone','fax','email','website','address','notes'].forEach(k=>$('#f_'+k).value=c[k]||'');
+  fillCatSelect($('#f_category'),c.category||'其他');
+  $('#f_tags').value=(c.tags||[]).join(',');
+  $('#delCard').style.display=id?'inline-flex':'none';
+  show('#ovEdit');
+}
+function saveCardForm(){
+  const id=$('#f_id').value;
+  const data={};
+  ['name','title','company','department','mobile','phone','fax','email','website','address','notes'].forEach(k=>data[k]=$('#f_'+k).value.trim());
+  data.category=$('#f_category').value;
+  data.tags=$('#f_tags').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if(!data.name&&!data.company){toast('至少要有姓名或公司','er');return;}
+  if(id){const c=cards.find(x=>x.id===id);Object.assign(c,data,{updatedAt:now()});}
+  else{cards.unshift(normalizeCard(data));}
+  hide('#ovEdit');commit();toast(id?'已更新':'已新增','ok');
+}
+
+/* ================= vCard ================= */
+function vcard(c){
+  const v=['BEGIN:VCARD','VERSION:3.0'];
+  if(c.name)v.push('N:'+c.name+';;;','FN:'+c.name);
+  if(c.company)v.push('ORG:'+c.company+(c.department?';'+c.department:''));
+  if(c.title)v.push('TITLE:'+c.title);
+  if(c.mobile)v.push('TEL;TYPE=CELL:'+c.mobile);
+  if(c.phone)v.push('TEL;TYPE=WORK:'+c.phone);
+  if(c.fax)v.push('TEL;TYPE=FAX:'+c.fax);
+  if(c.email)v.push('EMAIL:'+c.email);
+  if(c.website)v.push('URL:'+c.website);
+  if(c.address)v.push('ADR;TYPE=WORK:;;'+c.address.replace(/[,;]/g,' ')+';;;;');
+  if(c.notes)v.push('NOTE:'+c.notes.replace(/\n/g,'\\n'));
+  v.push('END:VCARD');return v.join('\r\n');
+}
+function downloadVCard(list){
+  const txt=list.map(vcard).join('\r\n');
+  dl(new Blob([txt],{type:'text/vcard'}),(list.length===1?(list[0].name||'card'):'contacts')+'.vcf');
+}
+
+/* ================= export ================= */
+function dl(blob,name){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+function exportCSV(){
+  const cols=['name','title','company','department','mobile','phone','fax','email','website','address','category','tags','notes'];
+  const head=['姓名','職稱','公司','部門','手機','電話','傳真','Email','網站','地址','分類','標籤','備註'];
+  const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';
+  const rows=[head.join(',')];
+  cards.forEach(c=>rows.push(cols.map(k=>q(k==='tags'?(c.tags||[]).join(' '):c[k])).join(',')));
+  dl(new Blob(['\uFEFF'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}),'名片清單.csv');
+}
+function exportJSON(){dl(new Blob([JSON.stringify(cards,null,2)],{type:'application/json'}),'名片備份.json');}
+
+/* ================= modals helpers ================= */
+function show(s){$(s).classList.add('show');}
+function hide(s){$(s).classList.remove('show');}
+$$('[data-close]').forEach(b=>b.onclick=e=>e.target.closest('.ov').classList.remove('show'));
+$$('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show');}));
+$('#imgViewer').onclick=()=>hide('#imgViewer');
+
+/* ================= settings ================= */
+function openSettings(){
+  $('#s_gkey').value=cfg.gkey;$('#s_gmodel').value=cfg.gmodel;
+  $('#s_owner').value=cfg.owner;$('#s_repo').value=cfg.repo;$('#s_branch').value=cfg.branch;
+  $('#s_path').value=cfg.path;$('#s_token').value=cfg.token;$('#s_autosync').checked=cfg.autosync;
+  show('#ovSettings');
+}
+$('#saveSettings').onclick=()=>{
+  cfg.gkey=$('#s_gkey').value.trim();cfg.gmodel=$('#s_gmodel').value;
+  cfg.owner=$('#s_owner').value.trim();cfg.repo=$('#s_repo').value.trim();
+  cfg.branch=$('#s_branch').value.trim()||'main';cfg.path=$('#s_path').value.trim()||'cards.json';
+  cfg.token=$('#s_token').value.trim();cfg.autosync=$('#s_autosync').checked;
+  saveCfg();refreshSyncPill();updateBanner();hide('#ovSettings');toast('設定已儲存','ok');
+};
+$('#testGit').onclick=async()=>{
+  cfg.owner=$('#s_owner').value.trim();cfg.repo=$('#s_repo').value.trim();cfg.token=$('#s_token').value.trim();cfg.branch=$('#s_branch').value.trim()||'main';cfg.path=$('#s_path').value.trim()||'cards.json';
+  if(!ghReady()){toast('請填完整 GitHub 欄位','er');return;}
+  try{const r=await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}`,{headers:ghHeaders()});
+    if(r.ok){const d=await r.json();toast('連線成功 ✓ '+(d.private?'(私有)':'(公開)'),'ok');}
+    else toast('連線失敗 '+r.status+'(檢查帳號/repo/token)','er');
+  }catch(e){toast('連線失敗:'+e.message,'er');}
+};
+$('#pullNow').onclick=async()=>{try{await ghPull();toast('已拉取雲端最新','ok');}catch(e){toast(e.message,'er');}};
+
+function updateBanner(){
+  const b=$('#setupBanner');
+  if(!cfg.gkey){b.innerHTML=`<div class="banner"><span>⚙️</span><div><b>尚未設定</b> — 請先到 <a href="javascript:void 0" id="goSet">設定</a> 填入 Gemini API Key 才能辨識名片;設定 GitHub 後即可跨裝置同步。</div><div class="sp"></div></div>`;
+    $('#goSet').onclick=openSettings;}
+  else if(!ghReady()){b.innerHTML=`<div class="banner"><span>☁️</span><div>已可辨識名片。要在<b>任何裝置看到最新資料</b>?到<a href="javascript:void 0" id="goSet">設定</a>填 GitHub 即可雲端同步。</div></div>`;$('#goSet').onclick=openSettings;}
+  else b.innerHTML='';
+}
+
+/* ================= wiring ================= */
+$('#btnSettings').onclick=openSettings;
+$('#btnUpload').onclick=()=>{$('#prog').classList.remove('show');$('#reviewWrap').style.display='none';pendingReview=[];$('#confirmSave').style.display='none';show('#ovUpload');};
+$('#btnAdd').onclick=()=>openEdit('');
+$('#btnExport').onclick=()=>show('#ovExport');
+$('#btnSync').onclick=async()=>{if(!ghReady()){openSettings();return;}try{if(dirty)await ghPush();await ghPull();toast('同步完成','ok');}catch(e){toast(e.message,'er');}};
+$('#saveCard').onclick=saveCardForm;
+$('#delCard').onclick=()=>{const id=$('#f_id').value;if(!id)return;if(confirm('確定刪除這張名片?')){cards=cards.filter(c=>c.id!==id);hide('#ovEdit');commit();toast('已刪除','ok');}};
+$('#q').oninput=e=>{query=e.target.value.trim();renderGrid();};
+$('#sortSel').onchange=e=>{sortBy=e.target.value;renderGrid();};
+$('#expCsv').onclick=exportCSV;$('#expJson').onclick=exportJSON;$('#expVcardAll').onclick=()=>downloadVCard(cards);
+$('#impJson').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{let imp=JSON.parse(rd.result);if(!Array.isArray(imp))imp=imp.cards||[];cards=mergeCards(cards,imp.map(c=>({...c,id:c.id||uid()})));commit();toast('已匯入 '+imp.length+' 張','ok');hide('#ovExport');}catch(err){toast('JSON 格式錯誤','er');}};rd.readAsText(f);};
+
+/* upload pickers + dnd */
+$('#pickFile').onclick=()=>$('#fileInput').click();
+$('#pickCam').onclick=()=>$('#camInput').click();
+$('#drop').onclick=()=>$('#fileInput').click();
+$('#fileInput').onchange=e=>{if(e.target.files.length)processFiles(e.target.files);e.target.value='';};
+$('#camInput').onchange=e=>{if(e.target.files.length)processFiles(e.target.files);e.target.value='';};
+const drop=$('#drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('hl');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('hl');}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length)processFiles(e.dataTransfer.files);});
+
+$('#confirmSave').onclick=async()=>{
+  if(!pendingReview.length)return;
+  pendingReview.forEach(c=>{c.createdAt=now();c.updatedAt=now();cards.unshift(c);});
+  const n=pendingReview.length;pendingReview=[];
+  hide('#ovUpload');await commit();toast('已建檔 '+n+' 張名片','ok');
+};
+
+/* ================= init ================= */
+(function init(){
+  loadCfg();loadLocalCards();
+  fillCatSelect($('#f_category'),'其他');
+  updateBanner();refreshSyncPill();render();
+  if(ghReady()){ghPull().then(()=>toast('已載入雲端最新資料','ok')).catch(e=>toast('雲端讀取:'+e.message,'er'));}
+})();
+</script>
+</body>
+</html>
